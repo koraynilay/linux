@@ -931,6 +931,11 @@ again:
 		compress_level = inode->defrag_compress_level;
 	} else if (inode->prop_compress.type) {
 		compress_type = inode->prop_compress.type;
+		if (inode->prop_compress.level)
+			compress_level = inode->prop_compress.level;
+		else if (compress_type != fs_info->compress_type)
+			compress_level = 0;
+		/* else use fs_info->compress_level */
 	}
 
 	/* Compression level is applied here. */
@@ -2374,6 +2379,11 @@ static int run_delalloc_inline(struct btrfs_inode *inode, struct folio *locked_f
 			compress_level = inode->defrag_compress_level;
 		} else if (inode->prop_compress.type) {
 			compress_type = inode->prop_compress.type;
+			if (inode->prop_compress.level)
+				compress_level = inode->prop_compress.level;
+			else if (compress_type != fs_info->compress_type)
+				compress_level = 0;
+			/* else use fs_info->compress_level */
 		}
 		/*
 		 * We need to pass blocksize and not i_size, otherwise we can't
@@ -8113,6 +8123,7 @@ struct inode *btrfs_alloc_inode(struct super_block *sb)
 					      BTRFS_BLOCK_RSV_DELALLOC);
 	ei->runtime_flags = 0;
 	ei->prop_compress.type = BTRFS_COMPRESS_NONE;
+	ei->prop_compress.level = 0;
 	ei->defrag_compress = BTRFS_COMPRESS_NONE;
 
 	ei->delayed_node = NULL;

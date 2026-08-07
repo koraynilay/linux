@@ -338,27 +338,31 @@ static int prop_compression_parse(const char *value, size_t len,
 	if (btrfs_match_compress_type(value_str, "no", false) ||
 	    btrfs_match_compress_type(value_str, "none", false)) {
 		comp->type = BTRFS_COMPRESS_NONE;
+		comp->level = 0;
 		return 0;
 	}
 
 	for (type = 1; type < BTRFS_NR_COMPRESS_TYPES; type++) {
 		const char *type_str = btrfs_compress_type2str(type);
 		size_t type_len = strlen(type_str);
+		int level;
 
 		if (!btrfs_match_compress_type(value_str, type_str, true))
 			continue;
 
 		if (value_str[type_len] == ':') {
 			const char *level_str = value_str + type_len;
-			int level;
 			int ret;
 
 			ret = btrfs_compress_str2level(type, level_str, &level);
 			if (ret < 0)
 				return ret;
+		} else {
+			level = 0;
 		}
 
 		comp->type = type;
+		comp->level = level;
 		return 0;
 	}
 
@@ -391,6 +395,7 @@ static int prop_compression_apply(struct btrfs_inode *inode, const char *value,
 		inode->flags &= ~BTRFS_INODE_COMPRESS;
 		inode->flags &= ~BTRFS_INODE_NOCOMPRESS;
 		inode->prop_compress.type = BTRFS_COMPRESS_NONE;
+		inode->prop_compress.level = 0;
 		return 0;
 	}
 
