@@ -18,6 +18,15 @@
 #include "super.h"
 #include "dir-item.h"
 
+/*
+ * Max length of compression algorithm:level string.
+ *
+ * For now the longest possible string is "zstd:-15", which is
+ * 8 characters + 1 terminating null byte.
+ * Rounding it up to the closest power of 2 gives 16.
+ */
+#define BTRFS_COMPRESS_PROP_MAX_LEN 16
+
 #define BTRFS_PROP_HANDLERS_HT_BITS 8
 static DEFINE_HASHTABLE(prop_handlers_ht, BTRFS_PROP_HANDLERS_HT_BITS);
 
@@ -314,30 +323,68 @@ int btrfs_load_inode_props(struct btrfs_inode *inode, struct btrfs_path *path)
 				    &inode->vfs_inode);
 }
 
+static int prop_compression_parse(const char *value, size_t len,
+				  struct btrfs_prop_compress *comp)
+{
+	char value_str[BTRFS_COMPRESS_PROP_MAX_LEN];
+	int type;
+
+	if (len >= BTRFS_COMPRESS_PROP_MAX_LEN)
+		return -EINVAL;
+
+	memcpy(value_str, value, len);
+	value_str[len] = '\0';
+
+	if (btrfs_match_compress_type(value_str, "no", false) ||
+	    btrfs_match_compress_type(value_str, "none", false)) {
+		comp->type = BTRFS_COMPRESS_NONE;
+		return 0;
+	}
+
+	for (type = 1; type < BTRFS_NR_COMPRESS_TYPES; type++) {
+		const char *type_str = btrfs_compress_type2str(type);
+		size_t type_len = strlen(type_str);
+
+		if (!btrfs_match_compress_type(value_str, type_str, true))
+			continue;
+
+		if (value_str[type_len] == ':') {
+			const char *level_str = value_str + type_len;
+			int level;
+			int ret;
+
+			ret = btrfs_compress_str2level(type, level_str, &level);
+			if (ret < 0)
+				return ret;
+		}
+
+		comp->type = type;
+		return 0;
+	}
+
+	return -EINVAL;
+}
+
 static int prop_compression_validate(const struct btrfs_inode *inode,
 				     const char *value, size_t len)
 {
+	struct btrfs_prop_compress tmp_comp;
+
 	if (!btrfs_inode_can_compress(inode))
 		return -EINVAL;
 
 	if (!value)
 		return 0;
 
-	if (btrfs_compress_is_valid_type(value, len))
-		return 0;
-
-	if ((len == 2 && strncmp("no", value, 2) == 0) ||
-	    (len == 4 && strncmp("none", value, 4) == 0))
-		return 0;
-
-	return -EINVAL;
+	return prop_compression_parse(value, len, &tmp_comp);
 }
 
 static int prop_compression_apply(struct btrfs_inode *inode, const char *value,
 				  size_t len)
 {
 	struct btrfs_fs_info *fs_info = inode->root->fs_info;
-	int type;
+	struct btrfs_prop_compress comp = {};
+	int ret;
 
 	/* Reset to defaults */
 	if (len == 0) {
@@ -347,31 +394,27 @@ static int prop_compression_apply(struct btrfs_inode *inode, const char *value,
 		return 0;
 	}
 
+	ret = prop_compression_parse(value, len, &comp);
+	if (ret < 0)
+		return ret;
+
 	/* Set NOCOMPRESS flag */
-	if ((len == 2 && strncmp("no", value, 2) == 0) ||
-	    (len == 4 && strncmp("none", value, 4) == 0)) {
+	if (comp.type == BTRFS_COMPRESS_NONE) {
 		inode->flags |= BTRFS_INODE_NOCOMPRESS;
 		inode->flags &= ~BTRFS_INODE_COMPRESS;
-		inode->prop_compress.type = BTRFS_COMPRESS_NONE;
+		inode->prop_compress = comp;
 
 		return 0;
 	}
 
-	if (!strncmp("lzo", value, 3)) {
-		type = BTRFS_COMPRESS_LZO;
+	if (comp.type == BTRFS_COMPRESS_LZO)
 		btrfs_set_fs_incompat(fs_info, COMPRESS_LZO);
-	} else if (!strncmp("zlib", value, 4)) {
-		type = BTRFS_COMPRESS_ZLIB;
-	} else if (!strncmp("zstd", value, 4)) {
-		type = BTRFS_COMPRESS_ZSTD;
+	else if (comp.type == BTRFS_COMPRESS_ZSTD)
 		btrfs_set_fs_incompat(fs_info, COMPRESS_ZSTD);
-	} else {
-		return -EINVAL;
-	}
 
 	inode->flags &= ~BTRFS_INODE_NOCOMPRESS;
 	inode->flags |= BTRFS_INODE_COMPRESS;
-	inode->prop_compress.type = type;
+	inode->prop_compress = comp;
 
 	return 0;
 }
