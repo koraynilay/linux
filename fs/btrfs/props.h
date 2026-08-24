@@ -33,4 +33,7 @@ int btrfs_inode_inherit_props(struct btrfs_trans_handle *trans,
 			      struct btrfs_inode *inode,
 			      const struct btrfs_inode *dir);
 
+const char *btrfs_compress_prop2str(const struct btrfs_prop_compress *comp,
+				    char *buf, size_t len);
+
 #endif

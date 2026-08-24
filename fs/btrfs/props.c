@@ -440,25 +440,31 @@ static bool prop_compression_ignore(const struct btrfs_inode *inode)
 	return false;
 }
 
-static const char *prop_compression_extract(const struct btrfs_inode *inode,
-					    char *buf, size_t len)
+const char *btrfs_compress_prop2str(const struct btrfs_prop_compress *comp,
+				    char *buf, size_t len)
 {
-	switch (inode->prop_compress.type) {
+	switch (comp->type) {
 	case BTRFS_COMPRESS_ZLIB:
 	case BTRFS_COMPRESS_LZO:
 	case BTRFS_COMPRESS_ZSTD:
-		if (inode->prop_compress.level) {
+		if (comp->level) {
 			snprintf(buf, len, "%s:%d",
-				 btrfs_compress_type2str(inode->prop_compress.type),
-				 inode->prop_compress.level);
+				 btrfs_compress_type2str(comp->type),
+				 comp->level);
 			return buf;
 		}
-		return btrfs_compress_type2str(inode->prop_compress.type);
+		return btrfs_compress_type2str(comp->type);
 	default:
 		break;
 	}
 
 	return NULL;
+}
+
+static const char *prop_compression_extract(const struct btrfs_inode *inode,
+					    char *buf, size_t len)
+{
+	return btrfs_compress_prop2str(&inode->prop_compress, buf, len);
 }
 
 static struct prop_handler prop_handlers[] = {
