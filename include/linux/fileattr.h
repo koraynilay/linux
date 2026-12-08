@@ -6,7 +6,8 @@
 /* Version UAPI's struct file_attr based on size */
 #define FILE_ATTR_SIZE_VER0 24
 #define FILE_ATTR_SIZE_VER1 40
-#define FILE_ATTR_SIZE_LATEST FILE_ATTR_SIZE_VER1
+#define FILE_ATTR_SIZE_VER2 56
+#define FILE_ATTR_SIZE_LATEST FILE_ATTR_SIZE_VER2
 
 /*
  * FS_COMMON_FL/FSX_COMMON are preserved through an RMW cycle via either UAPI
@@ -67,7 +68,7 @@
 
 /* All xflags supported by VER1+ file_[gs]etattr() with AT_FILEATTR_MASKS */
 #define FSX_FILEATTR_MASK \
-	(FSX_FSXATTR_MASK | FS_XFLAG_PROJID)
+	(FSX_FSXATTR_MASK | FS_XFLAG_PROJID | FS_XFLAG_BTIME)
 
 /*
  * Merged interface for miscellaneous file attributes.  'flags' originates from
@@ -86,6 +87,7 @@ struct file_kattr {
 	u32	fsx_nextents;	/* nextents field value (get)	*/
 	u32	fsx_projid;	/* project identifier (get/set) */
 	u32	fsx_cowextsize;	/* CoW extsize field value (get/set)*/
+	struct timespec64 fsx_btime; /* birth time (get/set) */
 	/* selectors: */
 	bool	flags_valid:1;
 	bool	fsx_valid:1;
