@@ -297,6 +297,9 @@ struct file_attr {
 #define FS_XFLAG_PROJID		0x00100000	/* project ID */
 #define FS_XFLAG_COMPR		0x00200000	/* Compress file */
 #define FS_XFLAG_ENCRYPT	0x00400000	/* Encrypted file */
+#define FS_XFLAG_DIRSYNC	0x00800000	/* Dirsync behaviour (directories only) */
+#define FS_XFLAG_NOCOW		0x01000000	/* Do not cow file */
+#define FS_XFLAG_NOCOMP		0x02000000	/* Don't compress */
 
 #define FS_XFLAG_HASATTR	0x80000000	/* no DIFLAG for this	*/
 

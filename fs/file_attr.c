@@ -43,6 +43,12 @@ void fileattr_fill_xflags(struct file_kattr *fa, u32 xflags)
 		fa->flags |= FS_COMPR_FL;
 	if (fa->fsx_xflags & FS_XFLAG_ENCRYPT)
 		fa->flags |= FS_ENCRYPT_FL;
+	if (fa->fsx_xflags & FS_XFLAG_DIRSYNC)
+		fa->flags |= FS_DIRSYNC_FL;
+	if (fa->fsx_xflags & FS_XFLAG_NOCOW)
+		fa->flags |= FS_NOCOW_FL;
+	if (fa->fsx_xflags & FS_XFLAG_NOCOMP)
+		fa->flags |= FS_NOCOMP_FL;
 }
 EXPORT_SYMBOL(fileattr_fill_xflags);
 
@@ -79,6 +85,12 @@ void fileattr_fill_flags(struct file_kattr *fa, u32 flags)
 		fa->fsx_xflags |= FS_XFLAG_COMPR;
 	if (fa->flags & FS_ENCRYPT_FL)
 		fa->fsx_xflags |= FS_XFLAG_ENCRYPT;
+	if (fa->flags & FS_DIRSYNC_FL)
+		fa->fsx_xflags |= FS_XFLAG_DIRSYNC;
+	if (fa->flags & FS_NOCOW_FL)
+		fa->fsx_xflags |= FS_XFLAG_NOCOW;
+	if (fa->flags & FS_NOCOMP_FL)
+		fa->fsx_xflags |= FS_XFLAG_NOCOMP;
 }
 EXPORT_SYMBOL(fileattr_fill_flags);
 
