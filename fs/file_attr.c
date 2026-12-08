@@ -121,6 +121,8 @@ static void fileattr_to_file_attr(const struct file_kattr *fa,
 	if (fa->fsx_projid)
 		fattr->fa_xflags |= FS_XFLAG_PROJID;
 	fattr->fa_cowextsize = fa->fsx_cowextsize;
+	fattr->fa_btime.tv_sec = fa->fsx_btime.tv_sec;
+	fattr->fa_btime.tv_nsec = fa->fsx_btime.tv_nsec;
 }
 
 /**
@@ -176,6 +178,14 @@ static int file_attr_to_fileattr(const struct file_attr *fattr,
 	 */
 	fileattr_fill_xflags(fa, fattr->fa_xflags & rw_user_mask);
 	fa->fsx_xflags_rw_mask = rw_user_mask;
+
+	if (fa->fsx_xflags & FS_XFLAG_BTIME) {
+		fa->fsx_btime.tv_sec = fattr->fa_btime.tv_sec;
+		fa->fsx_btime.tv_nsec = fattr->fa_btime.tv_nsec;
+	} else if ((rw_user_mask & FS_XFLAG_BTIME) &&
+		   (fattr->fa_btime.tv_sec || fattr->fa_btime.tv_nsec)) {
+		return -EINVAL;
+	}
 
 	/*
 	 * For value attributes, clearing the xflag bit in fa_xflags while
