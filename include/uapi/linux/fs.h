@@ -265,6 +265,7 @@ struct file_attr {
 	__u32 fa_cowextsize;	/* CoW extsize field value (get/set) */
 	__u64 fa_xflags_rw_mask;/* supported writable xflags (get) / flags to set (set) */
 	__u64 fa_xflags_ro_mask;/* supported read-only xflags (get) */
+	struct statx_timestamp fa_btime; /* access time (get/set) */
 };
 
 /*
@@ -300,6 +301,7 @@ struct file_attr {
 #define FS_XFLAG_DIRSYNC	0x00800000	/* Dirsync behaviour (directories only) */
 #define FS_XFLAG_NOCOW		0x01000000	/* Do not cow file */
 #define FS_XFLAG_NOCOMP		0x02000000	/* Don't compress */
+#define FS_XFLAG_BTIME		0x04000000	/* update birth time */
 
 #define FS_XFLAG_HASATTR	0x80000000	/* no DIFLAG for this	*/
 

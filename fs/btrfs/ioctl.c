@@ -314,6 +314,11 @@ int btrfs_fileattr_set(const struct mnt_idmap *idmap,
 	if (ret)
 		return ret;
 
+	if (rw_user_mask & FS_XFLAG_BTIME) {
+		inode->i_otime_sec = fa->fsx_btime.tv_sec;
+		inode->i_otime_nsec = fa->fsx_btime.tv_nsec;
+	}
+
 	if (rw_user_mask & FS_XFLAG_SYNC)
 		inode_flags_mask |= BTRFS_INODE_SYNC;
 	if (fsflags & FS_XFLAG_SYNC)
