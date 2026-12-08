@@ -149,14 +149,17 @@ static unsigned int btrfs_mask_fsflags_for_type(const struct inode *inode,
 	if (S_ISDIR(inode->i_mode))
 		return flags;
 	else if (S_ISREG(inode->i_mode))
-		return flags & ~FS_DIRSYNC_FL;
+		return flags & ~FS_XFLAG_DIRSYNC;
 	else
-		return flags & (FS_NODUMP_FL | FS_NOATIME_FL);
+		return flags & (FS_XFLAG_NODUMP | FS_XFLAG_NOATIME);
 }
 
+#define BTRFS_RO_XFLAGS (FS_XFLAG_VERITY)
+#define BTRFS_RW_XFLAGS (FS_XFLAG_SYNC | FS_XFLAG_IMMUTABLE | FS_XFLAG_APPEND | \
+			 FS_XFLAG_NODUMP | FS_XFLAG_NOATIME | FS_XFLAG_DIRSYNC | \
+			 FS_XFLAG_NOCOW | FS_XFLAG_NOCOMP | FS_XFLAG_COMPR)
 /*
- * Export internal inode flags to the format expected by the FS_IOC_GETFLAGS
- * ioctl.
+ * Export internal inode flags to the format expected by the fileattr API.
  */
 static unsigned int btrfs_inode_flags_to_fsflags(const struct btrfs_inode *inode)
 {
@@ -165,26 +168,26 @@ static unsigned int btrfs_inode_flags_to_fsflags(const struct btrfs_inode *inode
 	u32 ro_flags = inode->ro_flags;
 
 	if (flags & BTRFS_INODE_SYNC)
-		iflags |= FS_SYNC_FL;
+		iflags |= FS_XFLAG_SYNC;
 	if (flags & BTRFS_INODE_IMMUTABLE)
-		iflags |= FS_IMMUTABLE_FL;
+		iflags |= FS_XFLAG_IMMUTABLE;
 	if (flags & BTRFS_INODE_APPEND)
-		iflags |= FS_APPEND_FL;
+		iflags |= FS_XFLAG_APPEND;
 	if (flags & BTRFS_INODE_NODUMP)
-		iflags |= FS_NODUMP_FL;
+		iflags |= FS_XFLAG_NODUMP;
 	if (flags & BTRFS_INODE_NOATIME)
-		iflags |= FS_NOATIME_FL;
+		iflags |= FS_XFLAG_NOATIME;
 	if (flags & BTRFS_INODE_DIRSYNC)
-		iflags |= FS_DIRSYNC_FL;
+		iflags |= FS_XFLAG_DIRSYNC;
 	if (flags & BTRFS_INODE_NODATACOW)
-		iflags |= FS_NOCOW_FL;
+		iflags |= FS_XFLAG_NOCOW;
 	if (ro_flags & BTRFS_INODE_RO_VERITY)
-		iflags |= FS_VERITY_FL;
+		iflags |= FS_XFLAG_VERITY;
 
 	if (flags & BTRFS_INODE_NOCOMPRESS)
-		iflags |= FS_NOCOMP_FL;
+		iflags |= FS_XFLAG_NOCOMP;
 	else if (flags & BTRFS_INODE_COMPRESS)
-		iflags |= FS_COMPR_FL;
+		iflags |= FS_XFLAG_COMPR;
 
 	return iflags;
 }
@@ -220,24 +223,22 @@ void btrfs_sync_inode_flags_to_i_flags(struct btrfs_inode *inode)
  */
 static int check_fsflags(unsigned int old_flags, unsigned int flags)
 {
-	if (flags & ~(FS_IMMUTABLE_FL | FS_APPEND_FL | \
-		      FS_NOATIME_FL | FS_NODUMP_FL | \
-		      FS_SYNC_FL | FS_DIRSYNC_FL | \
-		      FS_NOCOMP_FL | FS_COMPR_FL |
-		      FS_NOCOW_FL))
+	if (flags & ~BTRFS_RW_XFLAGS)
 		return -EOPNOTSUPP;
 
 	/* COMPR and NOCOMP on new/old are valid */
-	if ((flags & FS_NOCOMP_FL) && (flags & FS_COMPR_FL))
+	if ((flags & FS_XFLAG_NOCOMP) && (flags & FS_XFLAG_COMPR))
 		return -EINVAL;
 
-	if ((flags & FS_COMPR_FL) && (flags & FS_NOCOW_FL))
+	if ((flags & FS_XFLAG_COMPR) && (flags & FS_XFLAG_NOCOW))
 		return -EINVAL;
 
 	/* NOCOW and compression options are mutually exclusive */
-	if ((old_flags & FS_NOCOW_FL) && (flags & (FS_COMPR_FL | FS_NOCOMP_FL)))
+	if ((old_flags & FS_XFLAG_NOCOW) &&
+	    (flags & (FS_XFLAG_COMPR | FS_XFLAG_NOCOMP)))
 		return -EINVAL;
-	if ((flags & FS_NOCOW_FL) && (old_flags & (FS_COMPR_FL | FS_NOCOMP_FL)))
+	if ((flags & FS_XFLAG_NOCOW) &&
+	    (old_flags & (FS_XFLAG_COMPR | FS_XFLAG_NOCOMP)))
 		return -EINVAL;
 
 	return 0;
@@ -246,7 +247,7 @@ static int check_fsflags(unsigned int old_flags, unsigned int flags)
 static int check_fsflags_compatible(const struct btrfs_fs_info *fs_info,
 				    unsigned int flags)
 {
-	if (btrfs_is_zoned(fs_info) && (flags & FS_NOCOW_FL))
+	if (btrfs_is_zoned(fs_info) && (flags & FS_XFLAG_NOCOW))
 		return -EPERM;
 
 	return 0;
@@ -274,7 +275,10 @@ int btrfs_fileattr_get(struct dentry *dentry, struct file_kattr *fa)
 {
 	const struct btrfs_inode *inode = BTRFS_I(d_inode(dentry));
 
-	fileattr_fill_flags(fa, btrfs_inode_flags_to_fsflags(inode));
+	fileattr_fill_xflags(fa, btrfs_inode_flags_to_fsflags(inode));
+	fa->has_masks = true;
+	fa->fsx_xflags_rw_mask = BTRFS_RW_XFLAGS;
+	fa->fsx_xflags_ro_mask = BTRFS_RO_XFLAGS;
 	return 0;
 }
 
@@ -294,10 +298,10 @@ int btrfs_fileattr_set(const struct mnt_idmap *idmap,
 	if (btrfs_root_readonly(root) || btrfs_fs_rdonly(fs_info))
 		return -EROFS;
 
-	if (fileattr_has_fsx(fa))
+	if (!fileattr_fsx_ok(fa, BTRFS_RW_XFLAGS | BTRFS_RO_XFLAGS))
 		return -EOPNOTSUPP;
 
-	fsflags = btrfs_mask_fsflags_for_type(&inode->vfs_inode, fa->flags);
+	fsflags = btrfs_mask_fsflags_for_type(&inode->vfs_inode, fa->fsx_xflags);
 	old_fsflags = btrfs_inode_flags_to_fsflags(inode);
 	ret = check_fsflags(old_fsflags, fsflags);
 	if (ret)
@@ -308,41 +312,32 @@ int btrfs_fileattr_set(const struct mnt_idmap *idmap,
 		return ret;
 
 	inode_flags = inode->flags;
-	if (fsflags & FS_SYNC_FL)
+	if (fsflags & FS_XFLAG_SYNC)
 		inode_flags |= BTRFS_INODE_SYNC;
 	else
 		inode_flags &= ~BTRFS_INODE_SYNC;
-	if (fsflags & FS_IMMUTABLE_FL)
+	if (fsflags & FS_XFLAG_IMMUTABLE)
 		inode_flags |= BTRFS_INODE_IMMUTABLE;
 	else
 		inode_flags &= ~BTRFS_INODE_IMMUTABLE;
-	if (fsflags & FS_APPEND_FL)
+	if (fsflags & FS_XFLAG_APPEND)
 		inode_flags |= BTRFS_INODE_APPEND;
 	else
 		inode_flags &= ~BTRFS_INODE_APPEND;
-	if (fsflags & FS_NODUMP_FL)
+	if (fsflags & FS_XFLAG_NODUMP)
 		inode_flags |= BTRFS_INODE_NODUMP;
 	else
 		inode_flags &= ~BTRFS_INODE_NODUMP;
-	if (fsflags & FS_NOATIME_FL)
+	if (fsflags & FS_XFLAG_NOATIME)
 		inode_flags |= BTRFS_INODE_NOATIME;
 	else
 		inode_flags &= ~BTRFS_INODE_NOATIME;
 
-	/* If coming from FS_IOC_FSSETXATTR then skip unconverted flags */
-	if (!fa->flags_valid) {
-		/* 1 item for the inode */
-		trans = btrfs_start_transaction(root, 1);
-		if (IS_ERR(trans))
-			return PTR_ERR(trans);
-		goto update_flags;
-	}
-
-	if (fsflags & FS_DIRSYNC_FL)
+	if (fsflags & FS_XFLAG_DIRSYNC)
 		inode_flags |= BTRFS_INODE_DIRSYNC;
 	else
 		inode_flags &= ~BTRFS_INODE_DIRSYNC;
-	if (fsflags & FS_NOCOW_FL) {
+	if (fsflags & FS_XFLAG_NOCOW) {
 		if (S_ISREG(inode->vfs_inode.i_mode)) {
 			/*
 			 * It's safe to turn csums off here, no extents exist.
@@ -377,10 +372,9 @@ int btrfs_fileattr_set(const struct mnt_idmap *idmap,
 
 	/*
 	 * Callers write back the whole flag set, so only touch the compression
-	 * flags and the compression property if FS_COMPR_FL or FS_NOCOMP_FL
-	 * changes.
+	 * flags and the compression property if COMPR or NOCOMP changes.
 	 */
-	if (!((fsflags ^ old_fsflags) & (FS_COMPR_FL | FS_NOCOMP_FL))) {
+	if (!((fsflags ^ old_fsflags) & (FS_XFLAG_COMPR | FS_XFLAG_NOCOMP))) {
 		/* 1 item for the inode */
 		trans = btrfs_start_transaction(root, 1);
 		if (IS_ERR(trans))
@@ -393,10 +387,10 @@ int btrfs_fileattr_set(const struct mnt_idmap *idmap,
 	 * flag may be changed automatically if compression code won't make
 	 * things smaller.
 	 */
-	if (fsflags & FS_NOCOMP_FL) {
+	if (fsflags & FS_XFLAG_NOCOMP) {
 		inode_flags &= ~BTRFS_INODE_COMPRESS;
 		inode_flags |= BTRFS_INODE_NOCOMPRESS;
-	} else if (fsflags & FS_COMPR_FL) {
+	} else if (fsflags & FS_XFLAG_COMPR) {
 		enum btrfs_compression_type comp_type;
 
 		if (IS_SWAPFILE(&inode->vfs_inode))
@@ -408,9 +402,10 @@ int btrfs_fileattr_set(const struct mnt_idmap *idmap,
 		/*
 		 * Keep the algorithm recorded in the compression property,
 		 * otherwise changing an unrelated attribute would reset it to
-		 * the mount default, since FS_IOC_SETFLAGS callers write back
-		 * the whole flag set they got from FS_IOC_GETFLAGS and that
-		 * includes FS_COMPR_FL for any inode carrying the property.
+		 * the mount default, since FS_IOC_SETFLAGS / FS_IOC_FSSETXATTR
+		 * callers write back the whole flag set they got from
+		 * FS_IOC_GETFLAGS / FS_IOC_FSGETXATTR and that includes COMPR
+		 * for any inode carrying the property.
 		 *
 		 * Inodes with the compress flag set but no property keep using
 		 * the mount default, so they behave as before.
