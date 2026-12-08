@@ -13,13 +13,15 @@
 	(FS_SYNC_FL | FS_IMMUTABLE_FL | FS_APPEND_FL | \
 	 FS_NODUMP_FL |	FS_NOATIME_FL | FS_DAX_FL | \
 	 FS_PROJINHERIT_FL | FS_VERITY_FL | FS_CASEFOLD_FL | \
-	 FS_COMPR_FL | FS_ENCRYPT_FL)
+	 FS_COMPR_FL | FS_ENCRYPT_FL | FS_DIRSYNC_FL | \
+	 FS_NOCOW_FL | FS_NOCOMP_FL)
 
 #define FSX_COMMON \
 	(FS_XFLAG_SYNC | FS_XFLAG_IMMUTABLE | FS_XFLAG_APPEND | \
 	 FS_XFLAG_NODUMP | FS_XFLAG_NOATIME | FS_XFLAG_DAX | \
 	 FS_XFLAG_PROJINHERIT | FS_XFLAG_VERITY | FS_XFLAG_CASEFOLD | \
-	 FS_XFLAG_COMPR | FS_XFLAG_ENCRYPT)
+	 FS_XFLAG_COMPR | FS_XFLAG_ENCRYPT | FS_XFLAG_DIRSYNC | \
+	 FS_XFLAG_NOCOW | FS_XFLAG_NOCOMP)
 
 /* Read-only inode flags */
 #define FSX_RDONLY_MASK \
@@ -127,6 +129,12 @@ static inline u32 fileattr_xflags_to_flags(u32 xflags)
 		flags |= FS_COMPR_FL;
 	if (xflags & FS_XFLAG_ENCRYPT)
 		flags |= FS_ENCRYPT_FL;
+	if (xflags & FS_XFLAG_DIRSYNC)
+		flags |= FS_DIRSYNC_FL;
+	if (xflags & FS_XFLAG_NOCOW)
+		flags |= FS_NOCOW_FL;
+	if (xflags & FS_XFLAG_NOCOMP)
+		flags |= FS_NOCOMP_FL;
 
 	return flags;
 }
@@ -163,6 +171,12 @@ static inline u32 fileattr_flags_to_xflags(u32 flags)
 		xflags |= FS_XFLAG_COMPR;
 	if (flags & FS_ENCRYPT_FL)
 		xflags |= FS_XFLAG_ENCRYPT;
+	if (flags & FS_DIRSYNC_FL)
+		xflags |= FS_XFLAG_DIRSYNC;
+	if (flags & FS_NOCOW_FL)
+		xflags |= FS_XFLAG_NOCOW;
+	if (flags & FS_NOCOMP_FL)
+		xflags |= FS_XFLAG_NOCOMP;
 
 	return xflags;
 }
