@@ -276,6 +276,11 @@ int btrfs_fileattr_get(struct dentry *dentry, struct file_kattr *fa)
 	const struct btrfs_inode *inode = BTRFS_I(d_inode(dentry));
 
 	fileattr_fill_xflags(fa, btrfs_inode_flags_to_fsflags(inode));
+
+	fa->fsx_xflags |= FS_XFLAG_BTIME;
+	fa->fsx_btime.tv_sec = inode->i_otime_sec;
+	fa->fsx_btime.tv_nsec = inode->i_otime_nsec;
+
 	fa->has_masks = true;
 	fa->fsx_xflags_rw_mask = BTRFS_RW_XFLAGS;
 	fa->fsx_xflags_ro_mask = BTRFS_RO_XFLAGS;
