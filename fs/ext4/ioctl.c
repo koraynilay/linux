@@ -1019,6 +1019,12 @@ int ext4_fileattr_get(struct dentry *dentry, struct file_kattr *fa)
 	if (ext4_has_feature_project(inode->i_sb))
 		fa->fsx_projid = from_kprojid(&init_user_ns, ei->i_projid);
 
+	fa->get_only_masks = true;
+	fa->has_masks = true;
+	fa->fsx_xflags_ro_mask = FS_XFLAG_BTIME;
+	fa->fsx_xflags |= FS_XFLAG_BTIME;
+	fa->fsx_btime = ei->i_crtime;
+
 	return 0;
 }
 EXPORT_SYMBOL_FOR_EXT4_TEST(ext4_fileattr_get);
