@@ -544,6 +544,12 @@ xfs_fileattr_get(
 	xfs_fill_fsxattr(ip, XFS_DATA_FORK, fa);
 	xfs_iunlock(ip, XFS_ILOCK_SHARED);
 
+	fa->get_only_masks = true;
+	fa->has_masks = true;
+	fa->fsx_xflags_ro_mask = FS_XFLAG_BTIME;
+	fa->fsx_xflags |= FS_XFLAG_BTIME;
+	fa->fsx_btime = ip->i_crtime;
+
 	return 0;
 }
 
