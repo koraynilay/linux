@@ -157,7 +157,7 @@ static unsigned int btrfs_mask_fsflags_for_type(const struct inode *inode,
 #define BTRFS_RO_XFLAGS (FS_XFLAG_VERITY)
 #define BTRFS_RW_XFLAGS (FS_XFLAG_SYNC | FS_XFLAG_IMMUTABLE | FS_XFLAG_APPEND | \
 			 FS_XFLAG_NODUMP | FS_XFLAG_NOATIME | FS_XFLAG_DIRSYNC | \
-			 FS_XFLAG_NOCOW | FS_XFLAG_NOCOMP | FS_XFLAG_COMPR)
+			 FS_XFLAG_NOCOW | FS_XFLAG_NOCOMP | FS_XFLAG_COMPR | FS_XFLAG_BTIME)
 /*
  * Export internal inode flags to the format expected by the fileattr API.
  */
@@ -312,6 +312,11 @@ int btrfs_fileattr_set(const struct mnt_idmap *idmap,
 	ret = check_fsflags_compatible(fs_info, fsflags);
 	if (ret)
 		return ret;
+
+	if (rw_user_mask & FS_XFLAG_BTIME) {
+		inode->i_otime_sec = fa->fsx_btime.tv_sec;
+		inode->i_otime_nsec = fa->fsx_btime.tv_nsec;
+	}
 
 	if (rw_user_mask & FS_XFLAG_SYNC)
 		inode_flags_mask |= BTRFS_INODE_SYNC;
