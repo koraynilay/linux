@@ -3264,7 +3264,7 @@ int
 nfsd_get_case_info(struct dentry *dentry, bool *case_insensitive,
 		   bool *case_preserving)
 {
-	struct file_kattr fa = {};
+	struct file_kattr fa = { .caller_wants_fsx = true };
 	const struct cred *saved;
 	struct cred *probe;
 	struct dentry *cd;
