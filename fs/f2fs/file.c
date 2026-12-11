@@ -3610,7 +3610,7 @@ int f2fs_fileattr_set(const struct mnt_idmap *idmap,
 		return -EOPNOTSUPP;
 	fsflags &= F2FS_SETTABLE_FS_FL;
 	if (!fa->flags_valid)
-		mask &= FS_COMMON_FL;
+		mask &= fileattr_xflags_to_flags(FSX_FSXATTR_SET_MASK);
 
 	iflags = f2fs_fsflags_to_iflags(fsflags);
 	if (f2fs_mask_flags(inode->i_mode, iflags) != iflags)
