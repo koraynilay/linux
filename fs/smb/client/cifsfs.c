@@ -1303,6 +1303,9 @@ int cifs_fileattr_get(struct dentry *dentry, struct file_kattr *fa)
 	struct inode *inode = d_inode(dentry);
 	u32 attrs;
 
+	fa->flags_valid = true;
+	fa->fsx_valid = true;
+
 	/* Report the cached SMB compressed attribute as FS_COMPR_FL. */
 	if (READ_ONCE(CIFS_I(inode)->cifsAttrs) & ATTR_COMPRESSED)
 		fa->flags |= FS_COMPR_FL;
@@ -1330,17 +1333,13 @@ int cifs_fileattr_get(struct dentry *dentry, struct file_kattr *fa)
 	 * matches the comparison behavior installed on the sb.
 	 */
 	if (le32_to_cpu(tcon->fsAttrInfo.MaxPathNameComponentLength) == 0) {
-		if (tcon->nocase) {
+		if (tcon->nocase)
 			fa->fsx_xflags |= FS_XFLAG_CASEFOLD;
-			fa->flags |= FS_CASEFOLD_FL;
-		}
 		return 0;
 	}
 	attrs = le32_to_cpu(tcon->fsAttrInfo.Attributes);
-	if (!(attrs & FILE_CASE_SENSITIVE_SEARCH)) {
+	if (!(attrs & FILE_CASE_SENSITIVE_SEARCH))
 		fa->fsx_xflags |= FS_XFLAG_CASEFOLD;
-		fa->flags |= FS_CASEFOLD_FL;
-	}
 	if (!(attrs & FILE_CASE_PRESERVED_NAMES))
 		fa->fsx_xflags |= FS_XFLAG_CASENONPRESERVING;
 	return 0;

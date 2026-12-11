@@ -56,7 +56,8 @@ struct file_kattr {
 	/*
 	 * selectors:
 	 * set: which of ->flags or ->fsx_* the request is using.
-	 * get: which of ->flags or ->fsx_* the filesystem has filled.
+	 * get: which of ->flags or ->fsx_* the filesystem has filled;
+	 *      the VFS translates to the API the caller wants, if not filled.
 	 */
 	bool	flags_valid:1;
 	bool	fsx_valid:1;

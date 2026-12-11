@@ -99,7 +99,17 @@ int vfs_fileattr_get(struct dentry *dentry, struct file_kattr *fa)
 	fa->flags_valid = false;
 	fa->fsx_valid = false;
 
-	return inode->i_op->fileattr_get(dentry, fa);
+	error = inode->i_op->fileattr_get(dentry, fa);
+	if (error)
+		return error;
+
+	/* Translate to the API the caller wants, if the filesystem did not fill it */
+	if (fa->want_fsx && !fa->fsx_valid)
+		fileattr_fill_flags(fa, fa->flags);
+	else if (!fa->want_fsx && !fa->flags_valid)
+		fileattr_fill_xflags(fa, fa->fsx_xflags);
+
+	return 0;
 }
 EXPORT_SYMBOL(vfs_fileattr_get);
 
