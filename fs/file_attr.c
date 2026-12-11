@@ -55,6 +55,7 @@ EXPORT_SYMBOL(fileattr_fill_flags);
 int vfs_fileattr_get(struct dentry *dentry, struct file_kattr *fa)
 {
 	struct inode *inode = d_inode(dentry);
+	bool caller_wants_fsx = fa->want_fsx;
 	int error;
 
 	if (!inode->i_op->fileattr_get)
@@ -68,7 +69,17 @@ int vfs_fileattr_get(struct dentry *dentry, struct file_kattr *fa)
 	fa->flags_valid = false;
 	fa->fsx_valid = false;
 
-	return inode->i_op->fileattr_get(dentry, fa);
+	error = inode->i_op->fileattr_get(dentry, fa);
+	if (error)
+		return error;
+
+	/* Translate the flags filled in the other API to the API the caller wants */
+	if (caller_wants_fsx && fa->flags_valid)
+		fileattr_fill_flags(fa, fa->flags);
+	else if (!caller_wants_fsx && fa->fsx_valid)
+		fileattr_fill_xflags(fa, fa->fsx_xflags);
+
+	return 0;
 }
 EXPORT_SYMBOL(vfs_fileattr_get);
 
