@@ -10,6 +10,9 @@
 
 #include "internal.h"
 
+#define X2F(f) fileattr_xflags_to_flags(f)
+#define F2X(f) fileattr_flags_to_xflags(f)
+
 /**
  * fileattr_xflags_to_flags - convert xflags to flags
  * @xflags:	bitmask of FS_XFLAG_* xflags
@@ -328,7 +331,11 @@ int vfs_fileattr_set(const struct mnt_idmap *idmap, struct dentry *dentry,
 		fa->fsx_projid = old_ma.fsx_projid;
 		fa->fsx_cowextsize = old_ma.fsx_cowextsize;
 	} else {
-		fa->flags |= old_ma.flags & ~FS_COMMON_FL;
+		/*
+		 * Preserve flags that can't be changed by FS_IOC_FSSETXATTR /
+		 * file_setattr()
+		 */
+		fa->flags |= old_ma.flags & ~X2F(FSX_FSXATTR_SET_MASK);
 	}
 
 	err = fileattr_set_prepare(inode, &old_ma, fa);
