@@ -11,12 +11,14 @@
 #define FS_COMMON_FL \
 	(FS_SYNC_FL | FS_IMMUTABLE_FL | FS_APPEND_FL | \
 	 FS_NODUMP_FL |	FS_NOATIME_FL | FS_DAX_FL | \
-	 FS_PROJINHERIT_FL | FS_VERITY_FL | FS_CASEFOLD_FL)
+	 FS_PROJINHERIT_FL | FS_VERITY_FL | FS_CASEFOLD_FL | \
+	 FS_COMPR_FL | FS_ENCRYPT_FL)
 
 #define FSX_COMMON \
 	(FS_XFLAG_SYNC | FS_XFLAG_IMMUTABLE | FS_XFLAG_APPEND | \
 	 FS_XFLAG_NODUMP | FS_XFLAG_NOATIME | FS_XFLAG_DAX | \
-	 FS_XFLAG_PROJINHERIT | FS_XFLAG_VERITY | FS_XFLAG_CASEFOLD)
+	 FS_XFLAG_PROJINHERIT | FS_XFLAG_VERITY | FS_XFLAG_CASEFOLD | \
+	 FS_XFLAG_COMPR | FS_XFLAG_ENCRYPT)
 
 /*
  * Read-only xflags via FS_IOC_FS[GS]ETXATTR and file_[gs]etattr().
@@ -24,7 +26,7 @@
  */
 #define FSX_RDONLY_MASK \
 	(FS_XFLAG_PREALLOC | FS_XFLAG_HASATTR | FS_XFLAG_VERITY | \
-	 FS_XFLAG_CASENONPRESERVING)
+	 FS_XFLAG_CASENONPRESERVING | FS_XFLAG_ENCRYPT)
 
 /* Flags to indicate valid value of fsx_ fields */
 #define FSX_VALUES_MASK \
@@ -100,6 +102,10 @@ static inline u32 fileattr_xflags_to_flags(u32 xflags)
 		flags |= FS_VERITY_FL;
 	if (xflags & FS_XFLAG_CASEFOLD)
 		flags |= FS_CASEFOLD_FL;
+	if (xflags & FS_XFLAG_COMPR)
+		flags |= FS_COMPR_FL;
+	if (xflags & FS_XFLAG_ENCRYPT)
+		flags |= FS_ENCRYPT_FL;
 
 	return flags;
 }
@@ -132,6 +138,10 @@ static inline u32 fileattr_flags_to_xflags(u32 flags)
 		xflags |= FS_XFLAG_VERITY;
 	if (flags & FS_CASEFOLD_FL)
 		xflags |= FS_XFLAG_CASEFOLD;
+	if (flags & FS_COMPR_FL)
+		xflags |= FS_XFLAG_COMPR;
+	if (flags & FS_ENCRYPT_FL)
+		xflags |= FS_XFLAG_ENCRYPT;
 
 	return xflags;
 }
