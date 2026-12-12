@@ -41,6 +41,10 @@ u32 fileattr_xflags_to_flags(u32 xflags)
 		flags |= FS_VERITY_FL;
 	if (xflags & FS_XFLAG_CASEFOLD)
 		flags |= FS_CASEFOLD_FL;
+	if (xflags & FS_XFLAG_COMPR)
+		flags |= FS_COMPR_FL;
+	if (xflags & FS_XFLAG_ENCRYPT)
+		flags |= FS_ENCRYPT_FL;
 
 	return flags;
 }
@@ -74,6 +78,10 @@ u32 fileattr_flags_to_xflags(u32 flags)
 		xflags |= FS_XFLAG_VERITY;
 	if (flags & FS_CASEFOLD_FL)
 		xflags |= FS_XFLAG_CASEFOLD;
+	if (flags & FS_COMPR_FL)
+		xflags |= FS_XFLAG_COMPR;
+	if (flags & FS_ENCRYPT_FL)
+		xflags |= FS_XFLAG_ENCRYPT;
 
 	return xflags;
 }
