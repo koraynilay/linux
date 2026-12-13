@@ -61,6 +61,8 @@ struct file_kattr {
 
 int copy_fsxattr_to_user(const struct file_kattr *fa, struct fsxattr __user *ufa);
 
+u32 fileattr_xflags_to_flags(u32 xflags);
+u32 fileattr_flags_to_xflags(u32 flags);
 void fileattr_fill_xflags(struct file_kattr *fa, u32 xflags);
 void fileattr_fill_flags(struct file_kattr *fa, u32 flags);
 
