@@ -21,24 +21,7 @@ void fileattr_fill_xflags(struct file_kattr *fa, u32 xflags)
 {
 	fa->fsx_valid = true;
 	fa->fsx_xflags = xflags;
-	if (fa->fsx_xflags & FS_XFLAG_IMMUTABLE)
-		fa->flags |= FS_IMMUTABLE_FL;
-	if (fa->fsx_xflags & FS_XFLAG_APPEND)
-		fa->flags |= FS_APPEND_FL;
-	if (fa->fsx_xflags & FS_XFLAG_SYNC)
-		fa->flags |= FS_SYNC_FL;
-	if (fa->fsx_xflags & FS_XFLAG_NOATIME)
-		fa->flags |= FS_NOATIME_FL;
-	if (fa->fsx_xflags & FS_XFLAG_NODUMP)
-		fa->flags |= FS_NODUMP_FL;
-	if (fa->fsx_xflags & FS_XFLAG_DAX)
-		fa->flags |= FS_DAX_FL;
-	if (fa->fsx_xflags & FS_XFLAG_PROJINHERIT)
-		fa->flags |= FS_PROJINHERIT_FL;
-	if (fa->fsx_xflags & FS_XFLAG_VERITY)
-		fa->flags |= FS_VERITY_FL;
-	if (fa->fsx_xflags & FS_XFLAG_CASEFOLD)
-		fa->flags |= FS_CASEFOLD_FL;
+	fa->flags |= fileattr_xflags_to_flags(xflags);
 }
 EXPORT_SYMBOL(fileattr_fill_xflags);
 
@@ -53,24 +36,7 @@ void fileattr_fill_flags(struct file_kattr *fa, u32 flags)
 {
 	fa->flags_valid = true;
 	fa->flags = flags;
-	if (fa->flags & FS_SYNC_FL)
-		fa->fsx_xflags |= FS_XFLAG_SYNC;
-	if (fa->flags & FS_IMMUTABLE_FL)
-		fa->fsx_xflags |= FS_XFLAG_IMMUTABLE;
-	if (fa->flags & FS_APPEND_FL)
-		fa->fsx_xflags |= FS_XFLAG_APPEND;
-	if (fa->flags & FS_NODUMP_FL)
-		fa->fsx_xflags |= FS_XFLAG_NODUMP;
-	if (fa->flags & FS_NOATIME_FL)
-		fa->fsx_xflags |= FS_XFLAG_NOATIME;
-	if (fa->flags & FS_DAX_FL)
-		fa->fsx_xflags |= FS_XFLAG_DAX;
-	if (fa->flags & FS_PROJINHERIT_FL)
-		fa->fsx_xflags |= FS_XFLAG_PROJINHERIT;
-	if (fa->flags & FS_VERITY_FL)
-		fa->fsx_xflags |= FS_XFLAG_VERITY;
-	if (fa->flags & FS_CASEFOLD_FL)
-		fa->fsx_xflags |= FS_XFLAG_CASEFOLD;
+	fa->fsx_xflags |= fileattr_flags_to_xflags(flags);
 }
 EXPORT_SYMBOL(fileattr_fill_flags);
 
