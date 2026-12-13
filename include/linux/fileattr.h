@@ -68,6 +68,70 @@ struct file_kattr {
 
 int copy_fsxattr_to_user(const struct file_kattr *fa, struct fsxattr __user *ufa);
 
+/**
+ * fileattr_xflags_to_flags - convert xflags to flags
+ * @xflags:	bitmask of FS_XFLAG_* xflags
+ *
+ * Return: @flags value corresponding to @xflags.
+ */
+static inline u32 fileattr_xflags_to_flags(u32 xflags)
+{
+	u32 flags = 0;
+
+	if (xflags & FS_XFLAG_IMMUTABLE)
+		flags |= FS_IMMUTABLE_FL;
+	if (xflags & FS_XFLAG_APPEND)
+		flags |= FS_APPEND_FL;
+	if (xflags & FS_XFLAG_SYNC)
+		flags |= FS_SYNC_FL;
+	if (xflags & FS_XFLAG_NOATIME)
+		flags |= FS_NOATIME_FL;
+	if (xflags & FS_XFLAG_NODUMP)
+		flags |= FS_NODUMP_FL;
+	if (xflags & FS_XFLAG_DAX)
+		flags |= FS_DAX_FL;
+	if (xflags & FS_XFLAG_PROJINHERIT)
+		flags |= FS_PROJINHERIT_FL;
+	if (xflags & FS_XFLAG_VERITY)
+		flags |= FS_VERITY_FL;
+	if (xflags & FS_XFLAG_CASEFOLD)
+		flags |= FS_CASEFOLD_FL;
+
+	return flags;
+}
+
+/**
+ * fileattr_flags_to_xflags - convert flags to xflags
+ * @flags:	bitmask of FS_*_FL flags
+ *
+ * Return: @xflags value corresponding to @flags.
+ */
+static inline u32 fileattr_flags_to_xflags(u32 flags)
+{
+	u32 xflags = 0;
+
+	if (flags & FS_IMMUTABLE_FL)
+		xflags |= FS_XFLAG_IMMUTABLE;
+	if (flags & FS_APPEND_FL)
+		xflags |= FS_XFLAG_APPEND;
+	if (flags & FS_SYNC_FL)
+		xflags |= FS_XFLAG_SYNC;
+	if (flags & FS_NOATIME_FL)
+		xflags |= FS_XFLAG_NOATIME;
+	if (flags & FS_NODUMP_FL)
+		xflags |= FS_XFLAG_NODUMP;
+	if (flags & FS_DAX_FL)
+		xflags |= FS_XFLAG_DAX;
+	if (flags & FS_PROJINHERIT_FL)
+		xflags |= FS_XFLAG_PROJINHERIT;
+	if (flags & FS_VERITY_FL)
+		xflags |= FS_XFLAG_VERITY;
+	if (flags & FS_CASEFOLD_FL)
+		xflags |= FS_XFLAG_CASEFOLD;
+
+	return xflags;
+}
+
 void fileattr_fill_xflags(struct file_kattr *fa, u32 xflags);
 void fileattr_fill_flags(struct file_kattr *fa, u32 flags);
 
