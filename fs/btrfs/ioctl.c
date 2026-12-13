@@ -220,6 +220,10 @@ void btrfs_sync_inode_flags_to_i_flags(struct btrfs_inode *inode)
  */
 static int check_fsflags(unsigned int old_flags, unsigned int flags)
 {
+	if ((old_flags ^ flags) & FS_VERITY_FL)
+		return -EOPNOTSUPP;
+	flags &= ~FS_VERITY_FL;
+
 	if (flags & ~(FS_IMMUTABLE_FL | FS_APPEND_FL | \
 		      FS_NOATIME_FL | FS_NODUMP_FL | \
 		      FS_SYNC_FL | FS_DIRSYNC_FL | \
