@@ -22,6 +22,7 @@
 #include "block-rsv.h"
 #include "extent_map.h"
 #include "extent-io-tree.h"
+#include "props.h"
 
 struct posix_acl;
 struct iov_iter;
@@ -140,7 +141,7 @@ struct btrfs_inode {
 	struct btrfs_root *root;
 
 	/* Cached value of inode property 'compression'. */
-	u8 prop_compress;
+	struct btrfs_prop_compress prop_compress;
 
 	/*
 	 * Force compression on the file using the defrag ioctl, could be

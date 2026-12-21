@@ -436,8 +436,8 @@ int btrfs_fileattr_set(const struct mnt_idmap *idmap,
 		 * Inodes with the compress flag set but no property keep using
 		 * the mount default, so they behave as before.
 		 */
-		if (inode->prop_compress)
-			comp_type = inode->prop_compress;
+		if (inode->prop_compress.type)
+			comp_type = inode->prop_compress.type;
 		else if (fs_info->compress_type)
 			comp_type = fs_info->compress_type;
 		else

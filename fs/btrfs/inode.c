@@ -761,7 +761,7 @@ static inline int inode_need_compress(struct btrfs_inode *inode, u64 start,
 		return 0;
 	if (btrfs_test_opt(fs_info, COMPRESS) ||
 	    inode->flags & BTRFS_INODE_COMPRESS ||
-	    inode->prop_compress)
+	    inode->prop_compress.type)
 		return btrfs_compress_heuristic(inode, start, end);
 	return 0;
 }
@@ -929,8 +929,8 @@ again:
 	if (0 < inode->defrag_compress && inode->defrag_compress < BTRFS_NR_COMPRESS_TYPES) {
 		compress_type = inode->defrag_compress;
 		compress_level = inode->defrag_compress_level;
-	} else if (inode->prop_compress) {
-		compress_type = inode->prop_compress;
+	} else if (inode->prop_compress.type) {
+		compress_type = inode->prop_compress.type;
 	}
 
 	/* Compression level is applied here. */
@@ -976,7 +976,7 @@ again:
 	return;
 
 mark_incompressible:
-	if (!btrfs_test_opt(fs_info, FORCE_COMPRESS) && !inode->prop_compress)
+	if (!btrfs_test_opt(fs_info, FORCE_COMPRESS) && !inode->prop_compress.type)
 		inode->flags |= BTRFS_INODE_NOCOMPRESS;
 cleanup_and_bail_uncompressed:
 	ret = add_async_extent(async_chunk, start, end - start + 1, NULL);
@@ -2372,8 +2372,8 @@ static int run_delalloc_inline(struct btrfs_inode *inode, struct folio *locked_f
 		    inode->defrag_compress < BTRFS_NR_COMPRESS_TYPES) {
 			compress_type = inode->defrag_compress;
 			compress_level = inode->defrag_compress_level;
-		} else if (inode->prop_compress) {
-			compress_type = inode->prop_compress;
+		} else if (inode->prop_compress.type) {
+			compress_type = inode->prop_compress.type;
 		}
 		/*
 		 * We need to pass blocksize and not i_size, otherwise we can't
@@ -6552,7 +6552,7 @@ int btrfs_new_inode_prepare(struct btrfs_new_inode_args *args,
 	/* 1 to add inode item */
 	*trans_num_items = 1;
 	/* 1 to add compression property */
-	if (BTRFS_I(dir)->prop_compress)
+	if (BTRFS_I(dir)->prop_compress.type)
 		(*trans_num_items)++;
 	/* 1 to add default ACL xattr */
 	if (args->default_acl)
@@ -8112,7 +8112,7 @@ struct inode *btrfs_alloc_inode(struct super_block *sb)
 		btrfs_init_metadata_block_rsv(fs_info, &ei->block_rsv,
 					      BTRFS_BLOCK_RSV_DELALLOC);
 	ei->runtime_flags = 0;
-	ei->prop_compress = BTRFS_COMPRESS_NONE;
+	ei->prop_compress.type = BTRFS_COMPRESS_NONE;
 	ei->defrag_compress = BTRFS_COMPRESS_NONE;
 
 	ei->delayed_node = NULL;

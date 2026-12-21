@@ -343,7 +343,7 @@ static int prop_compression_apply(struct btrfs_inode *inode, const char *value,
 	if (len == 0) {
 		inode->flags &= ~BTRFS_INODE_COMPRESS;
 		inode->flags &= ~BTRFS_INODE_NOCOMPRESS;
-		inode->prop_compress = BTRFS_COMPRESS_NONE;
+		inode->prop_compress.type = BTRFS_COMPRESS_NONE;
 		return 0;
 	}
 
@@ -352,7 +352,7 @@ static int prop_compression_apply(struct btrfs_inode *inode, const char *value,
 	    (len == 4 && strncmp("none", value, 4) == 0)) {
 		inode->flags |= BTRFS_INODE_NOCOMPRESS;
 		inode->flags &= ~BTRFS_INODE_COMPRESS;
-		inode->prop_compress = BTRFS_COMPRESS_NONE;
+		inode->prop_compress.type = BTRFS_COMPRESS_NONE;
 
 		return 0;
 	}
@@ -371,7 +371,7 @@ static int prop_compression_apply(struct btrfs_inode *inode, const char *value,
 
 	inode->flags &= ~BTRFS_INODE_NOCOMPRESS;
 	inode->flags |= BTRFS_INODE_COMPRESS;
-	inode->prop_compress = type;
+	inode->prop_compress.type = type;
 
 	return 0;
 }
@@ -394,11 +394,11 @@ static bool prop_compression_ignore(const struct btrfs_inode *inode)
 
 static const char *prop_compression_extract(const struct btrfs_inode *inode)
 {
-	switch (inode->prop_compress) {
+	switch (inode->prop_compress.type) {
 	case BTRFS_COMPRESS_ZLIB:
 	case BTRFS_COMPRESS_LZO:
 	case BTRFS_COMPRESS_ZSTD:
-		return btrfs_compress_type2str(inode->prop_compress);
+		return btrfs_compress_type2str(inode->prop_compress.type);
 	default:
 		break;
 	}
