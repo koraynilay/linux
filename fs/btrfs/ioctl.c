@@ -304,6 +304,8 @@ int btrfs_fileattr_set(const struct mnt_idmap *idmap,
 		return -EOPNOTSUPP;
 
 	fsflags = btrfs_mask_fsflags_for_type(&inode->vfs_inode, fa->fsx_xflags);
+	rw_user_mask = btrfs_mask_fsflags_for_type(&inode->vfs_inode,
+						   fa->fsx_xflags_rw_mask);
 	old_fsflags = btrfs_inode_flags_to_fsflags(inode);
 	ret = check_fsflags(old_fsflags, fsflags);
 	if (ret)
