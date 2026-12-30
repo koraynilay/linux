@@ -19,7 +19,7 @@
  *
  * Return: @flags value corresponding to @xflags.
  */
-u32 fileattr_xflags_to_flags(u32 xflags)
+u32 fileattr_xflags_to_flags(u64 xflags)
 {
 	u32 flags = 0;
 
@@ -56,9 +56,9 @@ EXPORT_SYMBOL(fileattr_xflags_to_flags);
  *
  * Return: @xflags value corresponding to @flags.
  */
-u32 fileattr_flags_to_xflags(u32 flags)
+u64 fileattr_flags_to_xflags(u32 flags)
 {
-	u32 xflags = 0;
+	u64 xflags = 0;
 
 	if (flags & FS_IMMUTABLE_FL)
 		xflags |= FS_XFLAG_IMMUTABLE;
@@ -94,7 +94,7 @@ EXPORT_SYMBOL(fileattr_flags_to_xflags);
  *
  * Set ->fsx_xflags, ->fsx_valid and ->flags (translated xflags).
  */
-void fileattr_fill_xflags(struct file_kattr *fa, u32 xflags)
+void fileattr_fill_xflags(struct file_kattr *fa, u64 xflags)
 {
 	fa->fsx_valid = true;
 	fa->fsx_xflags = xflags;
@@ -159,7 +159,7 @@ EXPORT_SYMBOL(vfs_fileattr_get);
 static void fileattr_to_file_attr(const struct file_kattr *fa,
 				  struct file_attr *fattr)
 {
-	__u32 mask = FSX_FSXATTR_MASK;
+	__u64 mask = FSX_FSXATTR_MASK;
 
 	memset(fattr, 0, sizeof(struct file_attr));
 	fattr->fa_xflags = fa->fsx_xflags & mask;
@@ -263,7 +263,7 @@ static int fileattr_set_prepare(struct inode *inode,
 			      const struct file_kattr *old_ma,
 			      struct file_kattr *fa)
 {
-	u32 changed = (fa->fsx_xflags ^ old_ma->fsx_xflags) & FSX_FSXATTR_MASK;
+	u64 changed = (fa->fsx_xflags ^ old_ma->fsx_xflags) & FSX_FSXATTR_MASK;
 	int err;
 
 	/*

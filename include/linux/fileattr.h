@@ -10,32 +10,32 @@
 	 FS_PROJINHERIT_FL | FS_VERITY_FL | FS_CASEFOLD_FL | \
 	 FS_COMPR_FL | FS_ENCRYPT_FL)
 
-#define FSX_COMMON \
+#define FSX_COMMON ((u64) \
 	(FS_XFLAG_SYNC | FS_XFLAG_IMMUTABLE | FS_XFLAG_APPEND | \
 	 FS_XFLAG_NODUMP | FS_XFLAG_NOATIME | FS_XFLAG_DAX | \
 	 FS_XFLAG_PROJINHERIT | FS_XFLAG_VERITY | FS_XFLAG_CASEFOLD | \
-	 FS_XFLAG_COMPR | FS_XFLAG_ENCRYPT)
+	 FS_XFLAG_COMPR | FS_XFLAG_ENCRYPT))
 
 /* Read-only inode flags */
-#define FSX_RDONLY_MASK \
+#define FSX_RDONLY_MASK ((u64) \
 	(FS_XFLAG_PREALLOC | FS_XFLAG_HASATTR | FS_XFLAG_VERITY | \
-	 FS_XFLAG_CASENONPRESERVING | FS_XFLAG_ENCRYPT)
+	 FS_XFLAG_CASENONPRESERVING | FS_XFLAG_ENCRYPT))
 
 /* Flags to indicate valid value of fsx_ fields */
-#define FSX_VALUES_MASK \
-	(FS_XFLAG_EXTSIZE | FS_XFLAG_COWEXTSIZE)
+#define FSX_VALUES_MASK ((u64) \
+	(FS_XFLAG_EXTSIZE | FS_XFLAG_COWEXTSIZE))
 
 /* Flags for directories */
-#define FSX_DIRONLY_MASK \
-	(FS_XFLAG_RTINHERIT | FS_XFLAG_NOSYMLINKS | FS_XFLAG_EXTSZINHERIT)
+#define FSX_DIRONLY_MASK ((u64) \
+	(FS_XFLAG_RTINHERIT | FS_XFLAG_NOSYMLINKS | FS_XFLAG_EXTSZINHERIT))
 
 /* Misc settable flags */
-#define FSX_MISC_MASK \
-	(FS_XFLAG_REALTIME | FS_XFLAG_NODEFRAG | FS_XFLAG_FILESTREAM)
+#define FSX_MISC_MASK ((u64) \
+	(FS_XFLAG_REALTIME | FS_XFLAG_NODEFRAG | FS_XFLAG_FILESTREAM))
 
 /* Flags for fa/fsx_extsize value fields */
-#define FSX_EXTSIZE_MASK \
-	(FS_XFLAG_EXTSIZE | FS_XFLAG_EXTSZINHERIT)
+#define FSX_EXTSIZE_MASK ((u64) \
+	(FS_XFLAG_EXTSIZE | FS_XFLAG_EXTSZINHERIT))
 
 /* Flags supported by FS_IOC_FS[GS]ETXATTR and file_[gs]etattr() */
 #define FSX_FSXATTR_MASK \
@@ -55,7 +55,7 @@
 struct file_kattr {
 	u32	flags;		/* flags (FS_IOC_GETFLAGS/FS_IOC_SETFLAGS) */
 	/* struct fsxattr: */
-	u32	fsx_xflags;	/* xflags field value (get/set) */
+	u64	fsx_xflags;	/* xflags field value (get/set) */
 	u32	fsx_extsize;	/* extsize field value (get/set)*/
 	u32	fsx_nextents;	/* nextents field value (get)	*/
 	u32	fsx_projid;	/* project identifier (get/set) */
@@ -75,9 +75,9 @@ struct file_kattr {
 
 int copy_fsxattr_to_user(const struct file_kattr *fa, struct fsxattr __user *ufa);
 
-u32 fileattr_xflags_to_flags(u32 xflags);
-u32 fileattr_flags_to_xflags(u32 flags);
-void fileattr_fill_xflags(struct file_kattr *fa, u32 xflags);
+u32 fileattr_xflags_to_flags(u64 xflags);
+u64 fileattr_flags_to_xflags(u32 flags);
+void fileattr_fill_xflags(struct file_kattr *fa, u64 xflags);
 void fileattr_fill_flags(struct file_kattr *fa, u32 flags);
 
 /**
